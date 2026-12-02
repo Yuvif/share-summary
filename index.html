@@ -241,6 +241,20 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding-bottom:40px}
 .rail.mason .ms img{aspect-ratio:3/4;height:auto;object-fit:cover}
 .star{margin-top:clamp(48px,7vw,80px)}
 
+/* blow + scratch */
+.wishhint{min-height:1.5em;margin:12px 0 0;color:var(--gold);font-size:16px}
+.wish[data-state=listening]{animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 14px #f4c96b33}}
+#scene .cd.off .fl,#scene .cd.off .gl{animation:blow .35s ease-in forwards}
+#scene .cd.off .sm{animation:smoke 2.4s ease-out forwards}
+.scratchable .mystery{position:relative}
+.scratchable{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.scratchable .mystery .reveal{display:inline}.scratchable .mystery .q{display:none}
+.scratch{position:absolute;left:-8px;top:-6px;border-radius:10px;touch-action:none;cursor:grab;box-shadow:0 4px 14px -4px #0006;transition:opacity .6s}
+.scratch.gone{opacity:0;pointer-events:none}
+#scratchhint{color:var(--gold)}
+@media(prefers-reduced-motion:reduce){.wish[data-state=listening]{animation:none}}
+
 /* Athens layer */
 .hero h1{font-size:clamp(46px,9vw,112px);line-height:.98;letter-spacing:0}
 .hero p{max-width:34ch}
@@ -308,7 +322,8 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding-bottom:40px}
   <div class="txt wrap" style="width:100%">
     <h1 lang="el">Χρόνια πολλά,<br><span lang="en">Amit</span></h1>
     <p>Greek for happy birthday. Where you'll hear it next is still a secret.</p>
-    <button class="wish" id="wish" aria-pressed="false">Make a wish and blow out the candles</button>
+    <button class="wish" id="wish" aria-pressed="false">Make a wish, then blow</button>
+    <p class="wishhint" id="wishhint" aria-live="polite"></p>
   </div>
 </section>
 
@@ -340,8 +355,8 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding-bottom:40px}
       </div>
     </div>
     <div class="gate" id="gate">
-      <button class="btn big" id="open">Break the seal</button>
-      <p>Tap when you're ready.</p>
+      <p id="scratchhint">Scratch the gold to see where we're going.</p>
+      <button class="btn sm" id="open">Can't scratch? Reveal it</button>
     </div>
   </div>
 </section>
@@ -457,6 +472,29 @@ document.getElementById('days').innerHTML=days.map(x=>`<article class="day${x.bd
 
 const trip=document.getElementById('trip');
 document.getElementById('open').onclick=()=>{document.getElementById('pass').parentElement.classList.add('open');document.getElementById('gate').innerHTML='<p style="font-size:20px;color:var(--gold)">Pack your bag. We leave on Friday.</p>';trip.hidden=false;requestAnimationFrame(()=>{trip.style.opacity=1;setTimeout(()=>trip.scrollIntoView({behavior:'smooth'}),400)})};
+/* Scratch card over the destination */
+(()=>{
+  const pass=document.getElementById('pass'),m=pass.querySelector('.mystery');if(!m)return;
+  pass.classList.add('scratchable');
+  const cv=document.createElement('canvas');cv.className='scratch';cv.setAttribute('aria-hidden','true');m.appendChild(cv);
+  const g=cv.getContext('2d');let W=0,H=0,dpr=1,gone=false,moves=0;
+  const paint=()=>{const r=m.getBoundingClientRect();if(!r.width)return;dpr=Math.min(2,devicePixelRatio||1);W=r.width+16;H=r.height+12;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(dpr,0,0,dpr,0,0);
+    const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#c99a2e');gr.addColorStop(.35,'#f7dc8a');gr.addColorStop(.55,'#d8a93c');gr.addColorStop(.8,'#f4d27a');gr.addColorStop(1,'#b8862a');
+    g.globalCompositeOperation='source-over';g.fillStyle=gr;g.beginPath();g.roundRect?g.roundRect(0,0,W,H,10):g.rect(0,0,W,H);g.fill();
+    g.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<70;i++){g.fillRect(Math.random()*W,Math.random()*H,2,2)}
+    g.fillStyle='#5a3d0c';g.font='700 15px Commissioner,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Scratch here',W/2,H/2);};
+  paint();addEventListener('resize',()=>{if(!gone&&!moves)paint()});
+  if(document.fonts)document.fonts.ready.then(()=>{if(!moves)paint()});
+  const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  let down=false,last=null;
+  const scratch=(x,y)=>{g.globalCompositeOperation='destination-out';g.lineWidth=34;g.lineCap='round';g.beginPath();g.moveTo(...(last||[x,y]));g.lineTo(x,y);g.stroke();last=[x,y];
+    if(++moves%8===0){const d=g.getImageData(0,0,cv.width,cv.height).data;let c=0,t=0;for(let i=3;i<d.length;i+=64){t++;if(d[i]<40)c++}if(c/t>.5)reveal()}};
+  const reveal=()=>{if(gone)return;gone=true;cv.classList.add('gone');setTimeout(()=>cv.remove(),700);const h=document.getElementById('scratchhint');if(h)h.textContent='Athens! Pack your bag.';setTimeout(()=>document.getElementById('open').onclick(),1800)};
+  cv.addEventListener('pointerdown',e=>{down=true;last=null;cv.setPointerCapture(e.pointerId);scratch(...pt(e))});
+  cv.addEventListener('pointermove',e=>{if(down)scratch(...pt(e))});
+  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{down=false;last=null}));
+  document.getElementById('open').addEventListener('click',()=>{if(!gone){gone=true;cv.classList.add('gone');setTimeout(()=>cv.remove(),700);const h=document.getElementById('scratchhint');if(h)h.remove()}});
+})();
 
 /* Hero scene */
 let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
@@ -498,12 +536,36 @@ ${steam}<path d="M70 240 H430 V300 C430 340 400 360 360 360 H140 C100 360 70 340
 const wish=document.getElementById('wish'),scene=document.getElementById('scene'),bl=document.getElementById('blossoms');
 const fitScene=()=>scene.setAttribute('viewBox',innerWidth/innerHeight<.9?'560 0 480 760':'0 0 1200 760');fitScene();addEventListener('resize',fitScene);
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cds=[...scene.querySelectorAll('.cd')];
+let mic=null,raf=0;
+const hint=document.getElementById('wishhint');
+const blossoms=()=>{if(still)return;bl.innerHTML='';for(let i=0;i<34;i++){const f=document.createElement('i');f.style.left=(Math.random()*100)+'%';f.style.animationDelay=(Math.random()*1.4).toFixed(2)+'s';f.style.animationDuration=(3+Math.random()*2.5).toFixed(2)+'s';f.style.setProperty('--x',(Math.random()*160-80).toFixed(0)+'px');f.style.setProperty('--s',(.6+Math.random()*.8).toFixed(2));bl.appendChild(f)}setTimeout(()=>bl.innerHTML='',7000)};
+const stopMic=()=>{cancelAnimationFrame(raf);if(mic){mic.stream.getTracks().forEach(t=>t.stop());mic.ctx.close().catch(()=>{});mic=null}};
+const lit=()=>cds.filter(c=>!c.classList.contains('off'));
+function putOut(n){const l=lit();for(let k=0;k<n&&l.length;k++){l.splice(Math.floor(Math.random()*l.length),1)[0].classList.add('off')}
+  if(!lit().length)done()}
+function done(){stopMic();scene.classList.add('out');wish.dataset.state='done';wish.setAttribute('aria-pressed','true');wish.textContent='Wish made. Light them again';hint.textContent='';blossoms()}
+function relight(){stopMic();cds.forEach(c=>c.classList.remove('off'));scene.classList.remove('out');wish.dataset.state='';wish.setAttribute('aria-pressed','false');wish.textContent='Make a wish, then blow';hint.textContent=''}
+async function listen(){
+  wish.dataset.state='listening';wish.textContent='Tap to blow them out instead';
+  hint.textContent='Make a wish… now blow on your phone’s microphone';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    if(wish.dataset.state!=='listening'){stream.getTracks().forEach(t=>t.stop());return}
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaStreamSource(stream);const an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);
+    mic={stream,ctx};const buf=new Float32Array(an.fftSize);let base=0,n=0,hot=0;const t0=performance.now();
+    const tick=()=>{an.getFloatTimeDomainData(buf);let sum=0;for(const v of buf)sum+=v*v;const rms=Math.sqrt(sum/buf.length);
+      if(performance.now()-t0<400){base+=rms;n++}else{const thr=Math.max(.06,(base/Math.max(n,1))*4);
+        if(rms>thr){hot++;if(hot>4){putOut(rms>thr*3?2:1);hot=1}}else hot=Math.max(0,hot-1)}
+      if(mic)raf=requestAnimationFrame(tick)};
+    tick();
+  }catch(e){hint.textContent='No microphone here, so tap the button to blow them out.'}
+}
 wish.onclick=()=>{
-  const out=!scene.classList.contains('out');scene.classList.toggle('out',out);wish.setAttribute('aria-pressed',out);
-  wish.textContent=out?'Wish made. Light them again':'Make a wish and blow out the candles';
-  if(!out||still)return;
-  bl.innerHTML='';for(let i=0;i<34;i++){const f=document.createElement('i');f.style.left=(Math.random()*100)+'%';f.style.animationDelay=(Math.random()*1.4).toFixed(2)+'s';f.style.animationDuration=(3+Math.random()*2.5).toFixed(2)+'s';f.style.setProperty('--x',(Math.random()*160-80).toFixed(0)+'px');f.style.setProperty('--s',(.6+Math.random()*.8).toFixed(2));bl.appendChild(f)}
-  setTimeout(()=>bl.innerHTML='',7000);
+  const st=wish.dataset.state||'';
+  if(st==='done')return relight();
+  if(st==='listening'){stopMic();return done()}
+  if(navigator.mediaDevices?.getUserMedia)listen();else done();
 };
 }
 </script>
