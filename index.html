@@ -450,6 +450,192 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding-bottom:40px}
 </div></dialog>
 <div class="toast" id="toast" role="status"></div>
 
+<div class="meander" aria-hidden="true"></div>
+<section class="band" id="game">
+  <div class="wrap oracle-intro">
+    <div>
+      <h2>The Oracle of Us</h2>
+      <p class="lead">In ancient Greece people asked the Oracle at Delphi for the truth. Tonight the Oracle asks you. Two players, one phone, and the winner wears the laurel.</p>
+      <ul class="oi-rounds">
+        <li><b>Confessions.</b> Each of you secretly answers ten questions about yourself.</li>
+        <li><b>Read my mind.</b> Take turns guessing what the other one wrote.</li>
+        <li><b>Who's more likely.</b> On three, point at the guilty one.</li>
+        <li><b>The Oracle's gamble.</b> Bet your olive leaves on one last answer.</li>
+      </ul>
+      <button class="btn big" id="og-start">Play the game</button>
+    </div>
+  </div>
+</section>
+<div class="og" id="og" role="dialog" aria-modal="true" aria-label="The Oracle of Us" hidden>
+  <div class="og-bar"><div class="og-score" id="og-score"></div><button class="og-x" id="og-x" aria-label="Close the game">✕</button></div>
+  <div class="og-stage" id="og-stage" aria-live="polite"></div>
+</div>
+<style>
+.oracle-intro{max-width:720px}
+.oi-rounds{list-style:none;padding:0;margin:22px 0 26px;display:grid;gap:10px}
+.oi-rounds li{border-left:3px solid var(--gold);padding:4px 0 4px 14px;color:var(--soft)}
+.oi-rounds b{color:var(--ink);font-weight:700}
+.og{position:fixed;inset:0;z-index:70;background:radial-gradient(120% 80% at 50% 0%,#16305e 0%,var(--deep) 60%);color:var(--ink);display:flex;flex-direction:column;overflow-y:auto}
+.og[hidden]{display:none}
+.og-on{overflow:hidden}
+.og-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px 10px;position:sticky;top:0;background:#06122ae6;backdrop-filter:blur(8px);z-index:2}
+.og-score{display:flex;gap:8px;flex-wrap:wrap}
+.og-chip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 10px;font-weight:700;font-variant-numeric:tabular-nums}
+.og-chip.on{border-color:var(--gold);color:var(--gold)}
+.og-chip svg{width:18px;height:18px}
+.og-x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:18px;cursor:pointer}
+.og-stage{flex:1;display:flex;flex-direction:column;justify-content:center;width:min(620px,100%);margin:0 auto;padding:20px 18px max(32px,env(safe-area-inset-bottom))}
+.og-kicker{color:var(--gold);font-size:15px;font-weight:600;margin:0 0 10px}
+.og-q{font-family:"GFS Didot",Georgia,serif;font-size:clamp(30px,6.5vw,46px);line-height:1.1;margin:0}
+.og-sub{color:var(--soft);margin:12px 0 0;font-size:17px}
+.og-opts{display:grid;gap:10px;margin-top:24px}
+.og-opt{text-align:left;font:600 17px Commissioner,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:14px;min-height:56px;padding:12px 16px;cursor:pointer}
+.og-opt:hover{border-color:var(--gold)}
+.og-opt[aria-pressed=true]{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.og-in{margin-top:24px;width:100%;font:500 20px Commissioner,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px;min-height:60px}
+.og-in:focus{outline:none;border-color:var(--gold)}
+.og-go{margin-top:22px;width:100%;min-height:58px;border:0;border-radius:999px;background:var(--gold);color:#1a1405;font:700 18px Commissioner,sans-serif;cursor:pointer}
+.og-go:disabled{opacity:.4;cursor:default}
+.og-go.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.og-go:focus-visible,.og-opt:focus-visible,.og-x:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.og-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.og-row .og-go{margin-top:0}
+.og-reveal{display:grid;gap:12px;margin-top:24px}
+.og-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.og-card small{display:block;color:var(--soft);font-size:14px;margin-bottom:4px}
+.og-card b{font-size:22px;font-weight:700;overflow-wrap:anywhere}
+.og-card.hit{border-color:#5fbf86;box-shadow:0 0 0 1px #5fbf86}
+.og-card.miss{border-color:#e06a5a}
+.og-verdict{font-family:"GFS Didot",Georgia,serif;font-size:30px;color:var(--gold);margin:18px 0 0}
+.og-hand{text-align:center}
+.og-hand .og-q{font-size:clamp(36px,8vw,56px)}
+.og-big{font-family:"GFS Didot",Georgia,serif;font-size:clamp(90px,26vw,180px);line-height:1;color:var(--gold);text-align:center;margin:20px 0}
+.og-prog{height:4px;background:#ffffff1f;border-radius:4px;margin-bottom:22px;overflow:hidden}
+.og-prog i{display:block;height:100%;background:var(--gold);transition:width .4s}
+.og-bets{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:16px}
+.og-bets .og-opt{text-align:center;padding:0;min-height:52px}
+.og-win{text-align:center}
+.og-win .laurel{width:150px;margin:0 auto 6px;display:block}
+.og-final{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.og-final .og-card{text-align:center}
+.og-final .og-card b{font-family:"GFS Didot",Georgia,serif;font-size:44px;font-weight:400}
+.og-prize{margin-top:18px;color:var(--soft)}
+.og-pop{animation:ogpop .45s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes ogpop{from{transform:scale(.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.og-pop{animation:none}.og-prog i{transition:none}}
+</style>
+<script>
+{
+const P=['Amit','Yuval'];
+const Q=[
+ {id:'artist',t:'text',me:'The artist you would never skip, even on shuffle at 2am.',g:"{p}'s never-skip artist"},
+ {id:'saturday',t:'mc',me:'Your perfect Saturday morning.',g:"{p}'s perfect Saturday morning",o:['Sleep until noon','Brunch somewhere new','Workout, then coffee','Beach, zero plans']},
+ {id:'bar',t:'text',me:'Your go-to order at a bar.',g:"{p}'s go-to order at a bar"},
+ {id:'god',t:'mc',me:'Which Greek god are you, honestly?',g:'Which Greek god {p} picked',o:['Zeus, the boss','Aphrodite, the charmer','Dionysus, the party','Athena, the brains','Hermes, always late']},
+ {id:'habit',t:'text',me:'The tiny habit of yours that you know drives your partner crazy.',g:'The habit {p} admits drives you crazy'},
+ {id:'fight',t:'mc',me:'After an argument, you would rather…',g:'What {p} would rather do after an argument',o:['Talk it out right now','Cool off first','Act like nothing happened','Send a meme']},
+ {id:'comfort',t:'text',me:'Your comfort food after a terrible day.',g:"{p}'s comfort food after a terrible day"},
+ {id:'zombie',t:'mc',me:'In a zombie apocalypse you are…',g:'Who {p} is in a zombie apocalypse',o:['The leader','The medic','The one with hidden snacks','First to go, honestly']},
+ {id:'rewatch',t:'text',me:'The movie or series you could rewatch forever.',g:'What {p} could rewatch forever'},
+ {id:'power',t:'mc',me:'Pick one superpower.',g:'The superpower {p} picked',o:['Teleport anywhere','Read minds','Pause time','Never need sleep']}
+];
+const FINAL={id:'oneword',t:'text',me:'Describe the two of you in one word. Just one.',g:'The one word {p} chose for the two of you'};
+const LIKELY=['…cry at a movie and then deny it?','…get us lost in Plaka tonight?','…say "one more episode" at 1am?','…steal the last bite of baklava?','…come home with a stray Athens cat?'];
+const LEAF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20C6 10 12 5 20 4c-1 8-6 14-16 16z" fill="#7c9a5e"/><path d="M4 20 15 9" stroke="#f4c96b" stroke-width="1.4"/></svg>';
+const KEY='oracle-of-us';
+const fresh=()=>({step:'intro',ans:[{},{}],score:[0,0],i:0,g:0,l:0,bet:[null,null],fin:0});
+let S=fresh();
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.ans)S=v}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const og=document.getElementById('og'),st=document.getElementById('og-stage');
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const fill=(s,p)=>s.replace('{p}',p);
+function scoreBar(active){const b=document.getElementById('og-score');b.innerHTML='';P.forEach((p,k)=>{const c=el('div','og-chip'+(active===k?' on':''));c.innerHTML=LEAF;c.append(document.createTextNode(p+' '+S.score[k]));b.appendChild(c)})}
+function screen(nodes,active){st.innerHTML='';const w=el('div','og-pop');nodes.forEach(n=>n&&w.appendChild(n));st.appendChild(w);scoreBar(active);og.scrollTop=0;const f=w.querySelector('input,.og-opt,.og-go');if(f&&f.tagName==='INPUT')setTimeout(()=>f.focus(),50)}
+function btn(txt,fn,ghost){const b=el('button','og-go'+(ghost?' ghost':''),txt);b.onclick=fn;return b}
+function prog(f){const d=el('div','og-prog');const i=el('i');i.style.width=Math.round(f*100)+'%';d.appendChild(i);return d}
+function handoff(k,next,why){screen([el('p','og-kicker',why||'Pass the phone'),Object.assign(el('h3','og-q',P[k]+', your turn.'),{}),el('p','og-sub',P[1-k]+', no peeking.'),btn("I'm "+P[k]+", I'm ready",next)],k)}
+function ask(q,k,onDone,kicker,progress){
+  const nodes=[progress!=null?prog(progress):null,el('p','og-kicker',kicker),el('h3','og-q',q.text)];
+  if(q.sub)nodes.push(el('p','og-sub',q.sub));
+  let val='';const go=btn('Lock it in',()=>onDone(val));go.disabled=true;
+  if(q.t==='mc'){const box=el('div','og-opts');q.o.forEach(o=>{const b=el('button','og-opt',o);b.setAttribute('aria-pressed','false');b.onclick=()=>{val=o;[...box.children].forEach(c=>c.setAttribute('aria-pressed',c===b));go.disabled=false};box.appendChild(b)});nodes.push(box)}
+  else{const inp=el('input','og-in');inp.maxLength=80;inp.autocomplete='off';inp.placeholder='Type your answer';inp.oninput=()=>{val=inp.value.trim();go.disabled=!val};inp.onkeydown=e=>{if(e.key==='Enter'&&val)go.click()};nodes.push(inp)}
+  nodes.push(go);screen(nodes,k);
+}
+const ALL=[...Q,FINAL];
+function run(){
+  save();
+  const s=S.step;
+  if(s==='intro'){screen([el('p','og-kicker','Round one: Confessions'),el('h3','og-q','Answer for yourself. Honestly.'),el('p','og-sub','Each of you answers eleven quick questions in secret. Then the fun starts.'),btn("Let's begin",()=>{S.step='conf';S.who=0;S.i=0;S.hand=true;run()})]);return}
+  if(s==='conf'){
+    const k=S.who;
+    if(S.hand){handoff(k,()=>{S.hand=false;run()},'Confessions');return}
+    const q=ALL[S.i];
+    ask({t:q.t,o:q.o,text:q.me,sub:q.id==='oneword'?'This one is worth a gamble later.':null},k,v=>{S.ans[k][q.id]=v;S.i++;
+      if(S.i>=ALL.length){if(k===0){S.who=1;S.i=0;S.hand=true}else{S.step='mindIntro'}}run()},'Confessions, '+P[k]+' ('+(S.i+1)+' of '+ALL.length+')',S.i/ALL.length);
+    return}
+  if(s==='mindIntro'){screen([el('p','og-kicker','Round two: Read my mind'),el('h3','og-q','Now guess what the other one wrote.'),el('p','og-sub','Multiple choice scores 1 leaf. Typed answers are judged by whoever wrote them: nailed it is 2 leaves, close enough is 1.'),btn('Start guessing',()=>{S.step='guess';S.i=0;S.g=1;run()})]);return}
+  if(s==='guess'){
+    if(S.i===5&&!S.likelyDone){S.step='likely';S.l=0;run();return}
+    if(S.i>=Q.length){S.step='betIntro';run();return}
+    const q=Q[S.i],k=S.g,o=1-k;
+    ask({t:q.t,o:q.o,text:fill(q.g,P[o])+'?',sub:null},k,v=>{S.cur=v;S.step='reveal';run()},P[k]+' guesses '+P[o]+"'s answer",(S.i*2+(k===1?0:1))/(Q.length*2));
+    return}
+  if(s==='reveal'){
+    const q=Q[S.i],k=S.g,o=1-k,real=S.ans[o][q.id]||'',guess=S.cur||'';
+    const next=pts=>{S.score[k]+=pts;S.cur=null;if(k===1){S.g=0}else{S.g=1;S.i++}S.step='guess';run()};
+    const c1=el('div','og-card');c1.append(el('small',null,P[o]+' wrote'),el('b',null,real));
+    const c2=el('div','og-card');c2.append(el('small',null,P[k]+' guessed'),el('b',null,guess));
+    if(q.t==='mc'){const hit=real===guess;c2.classList.add(hit?'hit':'miss');
+      screen([el('p','og-kicker',fill(q.g,P[o])),el('div','og-reveal'),el('p','og-verdict',hit?'Correct. +1 leaf for '+P[k]:'Not quite.'),btn('Next',()=>next(hit?1:0))],k);
+      st.querySelector('.og-reveal').append(c1,c2);
+    }else{
+      const row=el('div','og-row');
+      screen([el('p','og-kicker',fill(q.g,P[o])),el('div','og-reveal'),el('p','og-sub',P[o]+', you are the judge. How close was that?'),row,btn('Not even close',()=>next(0),true)],k);
+      st.querySelector('.og-reveal').append(c1,c2);
+      row.append(btn('Nailed it (+2)',()=>next(2)),btn('Close enough (+1)',()=>next(1)));
+    }
+    return}
+  if(s==='likely'){
+    if(S.l>=LIKELY.length){S.likelyDone=true;S.step='guess';run();return}
+    if(!S.lc){screen([prog(S.l/LIKELY.length),el('p','og-kicker','Interlude: Who\'s more likely to…'),el('h3','og-q',LIKELY[S.l]),el('p','og-sub','On three, both of you point at the guilty one. If you point at the same person, you both win a leaf.'),btn('Count me in',()=>{S.lc=true;run()})]);return}
+    const big=el('div','og-big','3');screen([el('p','og-kicker','Who\'s more likely to…'),el('h3','og-q',LIKELY[S.l]),big]);
+    let n=3;const t=setInterval(()=>{n--;if(n>0){big.textContent=n}else{clearInterval(t);big.textContent='Point!';
+      setTimeout(()=>{const row=el('div','og-row');st.firstChild.append(row,btn('We pointed at different people',()=>{S.lc=false;S.l++;run()},true));row.append(btn('Same person! (+1 each)',()=>{S.score[0]++;S.score[1]++;S.lc=false;S.l++;run()}));},700)}},800);
+    return}
+  if(s==='betIntro'){screen([el('p','og-kicker','Final round: The Oracle\'s gamble'),el('h3','og-q','One last question. Bet your leaves.'),el('p','og-sub','Each of you bets 0 to 5 leaves on guessing the other\'s one-word answer. Right, you win the bet. Wrong, you lose it.'),btn('Place bets',()=>{S.step='bet';S.g=1;S.hand=true;run()})]);return}
+  if(s==='bet'){
+    const k=S.g,o=1-k;
+    if(S.hand){handoff(k,()=>{S.hand=false;run()},'The Oracle\'s gamble');return}
+    if(S.bet[k]==null){const box=el('div','og-bets');let pick=null;const go=btn('Lock my bet',()=>{S.bet[k]=pick;run()});go.disabled=true;
+      for(let n=0;n<=5;n++){const b=el('button','og-opt',String(n));b.setAttribute('aria-pressed','false');b.onclick=()=>{pick=n;[...box.children].forEach(c=>c.setAttribute('aria-pressed',c===b));go.disabled=false};box.appendChild(b)}
+      screen([el('p','og-kicker',P[k]+', place your bet'),el('h3','og-q','How sure are you that you know '+P[o]+'\'s one word for the two of you?'),el('p','og-sub','You have '+S.score[k]+' leaves.'),box,go],k);return}
+    ask({t:'text',text:FINAL.g.replace('{p}',P[o])+'?'},k,v=>{S.cur=v;S.step='betReveal';run()},P[k]+' bets '+S.bet[k]);return}
+  if(s==='betReveal'){
+    const k=S.g,o=1-k,real=S.ans[o].oneword||'',b=S.bet[k];
+    const c1=el('div','og-card');c1.append(el('small',null,P[o]+' wrote'),el('b',null,real));
+    const c2=el('div','og-card');c2.append(el('small',null,P[k]+' guessed'),el('b',null,S.cur||''));
+    const done=hit=>{S.score[k]+=hit?b:-b;S.cur=null;if(k===1){S.g=0;S.hand=true;S.step='bet'}else{S.step='end'}run()};
+    const row=el('div','og-row');screen([el('p','og-kicker','Bet: '+b+' leaves'),el('div','og-reveal'),el('p','og-sub',P[o]+', you judge. Did '+P[k]+' get it?'),row],k);
+    st.querySelector('.og-reveal').append(c1,c2);row.append(btn('Yes (+'+b+')',()=>done(true)),btn('No (−'+b+')',()=>done(false),true));return}
+  if(s==='end'){
+    const [a,y]=S.score,w=a===y?-1:(a>y?0:1);
+    const fin=el('div','og-final');P.forEach((p,k)=>{const c=el('div','og-card'+(k===w?' hit':''));c.append(el('small',null,p),el('b',null,String(S.score[k])));fin.appendChild(c)});
+    const head=el('div','og-win');head.innerHTML=window.__laurel||'';
+    head.append(el('p','og-kicker','The Oracle has spoken'),el('h3','og-q',w<0?'A perfect tie. Annoyingly in sync.':P[w]+' wins the laurel.'));
+    const prize=el('p','og-prize',w<0?'Tie-break: whoever kisses first picks tonight\'s dessert.':P[w]+' picks tonight\'s dessert. '+P[1-w]+' carries the bags up Lycabettus.');
+    screen([head,fin,prize,btn('Play again',()=>{S=fresh();run()},true)]);
+    return}
+}
+document.getElementById('og-start').onclick=()=>{og.hidden=false;document.body.classList.add('og-on');
+  if(S.step!=='intro'&&S.step!=='end'&&!S.resumeAsked){S.resumeAsked=true;screen([el('p','og-kicker','Welcome back'),el('h3','og-q','Continue where you left off?'),btn('Continue',run),btn('Start over',()=>{S=fresh();run()},true)]);return}
+  if(S.step==='end'){S=fresh()}run()};
+document.getElementById('og-x').onclick=()=>{og.hidden=true;document.body.classList.remove('og-on');S.resumeAsked=false;save()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!og.hidden)document.getElementById('og-x').click()});
+}
+</script>
+
 <section class="band" style="background:var(--deep)">
   <div class="letter">
     <h2>Happy birthday, my love</h2>
@@ -661,6 +847,7 @@ const LAUREL=(()=>{let g='<path d="M75 92 C40 88 22 62 26 26" fill="none" stroke
  for(let k=0;k<12;k++){const a=(100+k*13)*Math.PI/180;const x=75+44*Math.cos(a)*1.05,y=48+44*Math.sin(a);const r=(100+k*13)+90+28;
   g+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="11" ry="4.6" transform="rotate(${r.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
  return `<svg class="laurel" viewBox="0 0 150 100" aria-hidden="true"><g fill="#f4c96b">${g}</g><g fill="#f4c96b" transform="translate(150 0) scale(-1 1)">${g}</g></svg>`})();
+window.__laurel=LAUREL;
 let heartObs=null,curCh='travel';
 function render(){
   seed=11;
